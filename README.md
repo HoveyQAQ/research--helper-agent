@@ -25,17 +25,29 @@ python3 run_agent.py plan-experiment --topic "light field super resolution mamba
 ## 接入小米 MiMo API
 
 ```bash
-export XIAOMI_API_KEY="sk-your-key"
-export XIAOMI_BASE_URL="https://api.xiaomimimo.com/v1"
-export XIAOMI_MODEL="mimo-v2.5-pro"
+cp .env.example .env
+```
 
+然后编辑 `.env`：
+
+```bash
+XIAOMI_API_KEY="你的 sk-... key"
+XIAOMI_BASE_URL=https://api.xiaomimimo.com/v1
+XIAOMI_MODEL=mimo-v2.5-pro
+```
+
+运行：
+
+```bash
 python3 run_agent.py scout \
   --topic "light field super resolution mamba" \
   --keywords "light field,super resolution,mamba,psnr,ssim" \
   --with-llm
 ```
 
-没有 API key 时，项目仍然可以用本地规则跑侦察和报告。
+程序会自动读取项目根目录的 `.env`。如果你同时在终端里 `export XIAOMI_API_KEY=...`，终端环境变量会优先于 `.env`。
+
+没有 API key 时，项目仍然可以用本地规则跑侦察和报告，只是不会调用 MiMo 做额外分析。
 
 ## 安全门
 
@@ -67,4 +79,3 @@ python3 run_agent.py run-command "python train.py --epochs 1" --approve-run
 - 加 PDF 摘要和文献卡片
 - 加 Docker/conda 沙箱中的受控训练执行
 - 加实验结果表格和周报生成
-

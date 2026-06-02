@@ -1,9 +1,11 @@
 import json
-import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Optional
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+
+from .env_loader import merged_env
 
 
 @dataclass(frozen=True)
@@ -14,11 +16,12 @@ class LLMConfig:
     timeout_seconds: int = 60
 
     @classmethod
-    def from_env(cls) -> "LLMConfig":
+    def from_env(cls, env_path: Optional[Path] = None) -> "LLMConfig":
+        values = merged_env(env_path)
         return cls(
-            api_key=os.getenv("XIAOMI_API_KEY") or os.getenv("OPENAI_API_KEY"),
-            base_url=os.getenv("XIAOMI_BASE_URL", "https://api.xiaomimimo.com/v1"),
-            model=os.getenv("XIAOMI_MODEL", "mimo-v2.5-pro"),
+            api_key=values.get("XIAOMI_API_KEY") or values.get("OPENAI_API_KEY"),
+            base_url=values.get("XIAOMI_BASE_URL", "https://api.xiaomimimo.com/v1"),
+            model=values.get("XIAOMI_MODEL", "mimo-v2.5-pro"),
         )
 
 
@@ -58,4 +61,3 @@ class ChatClient:
             raise RuntimeError(f"LLM request failed: {exc}") from exc
 
         return data["choices"][0]["message"]["content"]
-
