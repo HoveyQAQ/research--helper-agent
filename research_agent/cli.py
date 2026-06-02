@@ -8,6 +8,7 @@ from .llm_client import ChatClient, LLMConfig
 from .ranking import rank_papers
 from .report import write_scout_report
 from .safety import ExecutionGate
+from .search import search_web
 from .sources import fixture_papers
 
 
@@ -34,14 +35,17 @@ def _maybe_llm_note(topic: str, ranked_count: int) -> str:
     if not client.available():
         return "LLM note skipped: no API key configured."
 
-    return client.complete(
-        "You are a cautious research assistant. Keep claims verifiable.",
-        (
-            f"Topic: {topic}\n"
-            f"Ranked paper count: {ranked_count}\n"
-            "Give a short plan for what the researcher should inspect next."
-        ),
-    )
+    try:
+        return client.complete(
+            "You are a cautious research assistant. Keep claims verifiable.",
+            (
+                f"Topic: {topic}\n"
+                f"Ranked paper count: {ranked_count}\n"
+                "Give a short plan for what the researcher should inspect next."
+            ),
+        )
+    except RuntimeError as exc:
+        return f"LLM note failed: {exc}"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -54,6 +58,9 @@ def build_parser() -> argparse.ArgumentParser:
     scout.add_argument("--output-dir", default="reports")
     scout.add_argument("--approve-run", action="store_true")
     scout.add_argument("--with-llm", action="store_true")
+    scout.add_argument("--source", choices=["web", "fixture"], default="web")
+    scout.add_argument("--max-papers", type=int, default=20)
+    scout.add_argument("--max-repos", type=int, default=8)
 
     plan = subparsers.add_parser("plan-experiment", help="Create a safety-gated experiment plan.")
     plan.add_argument("--topic", required=True)
@@ -67,21 +74,40 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _load_papers(source: str, topic: str, max_papers: int, max_repos: int):
+    if source == "fixture":
+        return fixture_papers(), "fixture data"
+
+    try:
+        papers = search_web(topic, max_papers=max_papers, max_repos=max_repos)
+    except RuntimeError as exc:
+        return fixture_papers(), f"web search failed; fell back to fixture data: {exc}"
+
+    if not papers:
+        return fixture_papers(), "web search returned no papers; fell back to fixture data"
+
+    return papers, "web search"
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
     if args.command == "scout":
-        ranked = rank_papers(fixture_papers(), args.topic, _parse_keywords(args.keywords))
+        papers, source_note = _load_papers(args.source, args.topic, args.max_papers, args.max_repos)
+        ranked = rank_papers(papers, args.topic, _parse_keywords(args.keywords))
+        llm_note = _maybe_llm_note(args.topic, len(ranked)) if args.with_llm else None
         output = write_scout_report(
             ranked,
             topic=args.topic,
             output_dir=Path(args.output_dir),
             approved_for_training=args.approve_run,
+            llm_note=llm_note,
+            source_note=source_note,
         )
         print(f"Wrote {output}")
-        if args.with_llm:
-            print(_maybe_llm_note(args.topic, len(ranked)))
+        if llm_note:
+            print(llm_note)
         return 0
 
     if args.command == "plan-experiment":
@@ -101,4 +127,3 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

@@ -16,7 +16,7 @@
 ```bash
 cd /Users/hovey/Documents/research-agent
 python3 -m unittest discover -s tests -v
-python3 run_agent.py scout --topic "light field super resolution mamba"
+python3 run_agent.py scout --topic "light field super resolution mamba" --with-llm
 python3 run_agent.py plan-experiment --topic "light field super resolution mamba"
 ```
 
@@ -74,8 +74,35 @@ python3 run_agent.py run-command "python train.py --epochs 1" --approve-run
 
 ## 下一步扩展
 
-- 接入 arXiv、Semantic Scholar、OpenAlex 的真实检索 API
+- 改进 GitHub 代码搜索的相关性评分和官方代码识别
 - 加 GitHub 仓库检查器，自动读取 README、requirements、训练脚本
 - 加 PDF 摘要和文献卡片
 - 加 Docker/conda 沙箱中的受控训练执行
 - 加实验结果表格和周报生成
+
+## 真实检索示例
+
+```bash
+python3 run_agent.py scout \
+  --topic "light field super resolution" \
+  --keywords "light field,super resolution,psnr,ssim,angular,spatial,epipolar" \
+  --max-papers 30 \
+  --max-repos 10 \
+  --with-llm
+
+python3 run_agent.py scout \
+  --topic "mamba image super resolution" \
+  --keywords "mamba,super resolution,image restoration,state space,psnr,ssim" \
+  --max-papers 30 \
+  --max-repos 10 \
+  --with-llm
+
+python3 run_agent.py scout \
+  --topic "joint source channel coding deep learning wireless" \
+  --keywords "joint source channel,coding,deep learning,wireless,channel,semantic communication,autoencoder" \
+  --max-papers 30 \
+  --max-repos 10 \
+  --with-llm
+```
+
+当前真实检索源包括 arXiv、OpenAlex、Semantic Scholar 和 GitHub。网络源可能限流；程序会保留可用源的结果，并在报告的 `Source note` 中说明来源。

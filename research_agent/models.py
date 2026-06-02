@@ -20,7 +20,15 @@ class RankedPaper:
 
 
 @dataclass(frozen=True)
+class CodeRepository:
+    name: str
+    url: str
+    description: str
+    stars: int = 0
+    updated_at: Optional[str] = None
+
+
+@dataclass(frozen=True)
 class ExecutionDecision:
     allowed: bool
     reason: str
-
