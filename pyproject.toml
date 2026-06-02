@@ -1,0 +1,9 @@
+[project]
+name = "research-agent"
+version = "0.1.0"
+description = "A safety-gated local research scouting agent for papers, code, and experiment planning."
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.research-agent]
+default_topic = "light field super resolution mamba"
